@@ -1,6 +1,10 @@
 # InvestMasters 投资大师策略对决
 
+> 🌐 **在线 Demo：[https://go.liquora.ai](https://go.liquora.ai)**
+
 四位投资大师风格在 **中国 A 股市场** 的策略对决，每位起步资金 **1 亿元**：
+
+![InvestMasters 竞技场](docs/arena.png)
 
 | Agent | 风格 | 核心理念 |
 |-------|------|----------|
@@ -8,8 +12,6 @@
 | 🐡 Warren Buffett（沃伦·巴菲特 / 价值） | 质量价值 | 高 ROE、低估值、低负债、强护城河，集中持有、低换手 |
 | 🦊 George Soros（乔治·索罗斯 / 反身性） | 动量择时 | 抓趋势与反身性反馈、高信念非对称下注、止损快 |
 | 🦄 Cathie Wood（凯茜·伍德 / 颠覆创新） | 高成长 | 高营收增速、高研发强度、颠覆赛道（电车/基因/AI/机器人/区块链），容忍高估值 |
-
-![InvestMasters 竞技场](docs/arena.png)
 
 ## 核心功能
 
