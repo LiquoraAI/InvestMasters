@@ -31,6 +31,9 @@ async def cache_headers(request, call_next):
         resp.headers["Cache-Control"] = "public, max-age=60"
     elif p.startswith("/assets/") or p.startswith("/portraits/"):
         resp.headers["Cache-Control"] = "public, max-age=604800, immutable"
+    elif p == "/" or p.endswith((".html", ".svg", ".ico", ".css", ".js", ".png", ".jpg")):
+        # 非哈希资源（页面/背景图等）：强制每次回源校验，避免部署后看不到新版
+        resp.headers["Cache-Control"] = "no-cache"
     return resp
 
 

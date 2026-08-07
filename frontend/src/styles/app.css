@@ -378,3 +378,216 @@ body {
   color: #d5dae4;
 }
 .fc-disclaimer { margin-top: 8px; font-size: 11px; color: #454c5e; text-align: right; }
+
+/* ---------- 圆桌辩论 Debate ---------- */
+.debate-input-row { display: flex; gap: 10px; margin-top: 20px; max-width: 640px; margin-left: auto; margin-right: auto; }
+.debate-send { background: linear-gradient(120deg, #fbbf24, #f59e0b); color: #1a1205; }
+.debate-suggestions { justify-content: center; }
+.debate-loading {
+  text-align: center;
+  color: #8891a3;
+  font-size: 14px;
+  font-style: italic;
+  padding: 40px 0;
+}
+.debate-thread { display: flex; flex-direction: column; gap: 24px; }
+.debate-card {
+  display: flex;
+  align-items: stretch;
+  background: rgba(22,13,7,0.86);
+  border: 1px solid rgba(90,58,30,0.55);
+  border-radius: 18px;
+  overflow: hidden;
+  backdrop-filter: blur(3px);
+}
+.debate-card.left { border-left: 6px solid; margin-right: 6%; animation: debateCardInLeft 0.7s cubic-bezier(0.22, 0.8, 0.3, 1) both; }
+.debate-card.right { flex-direction: row-reverse; border-right: 6px solid; margin-left: 6%; animation: debateCardInRight 0.7s cubic-bezier(0.22, 0.8, 0.3, 1) both; }
+@keyframes debateCardInLeft { from { opacity: 0; transform: translate(-26px, 26px); } to { opacity: 1; transform: none; } }
+@keyframes debateCardInRight { from { opacity: 0; transform: translate(26px, 26px); } to { opacity: 1; transform: none; } }
+.debate-arriving {
+  text-align: center;
+  color: #b39a72;
+  font-style: italic;
+  font-size: 14px;
+  padding: 26px 0 8px;
+  margin: 0 60px;
+}
+.debate-portrait { position: relative; width: 24%; flex-shrink: 0; }
+.debate-portrait-img { display: block; width: 100%; }
+.debate-name-plate {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 30px 16px 12px;
+  background: linear-gradient(to top, rgba(5,3,2,0.92), transparent);
+}
+.debate-name { font-family: "Playfair Display", "Songti SC", "STSong", Georgia, serif; font-size: 19px; font-weight: 800; color: #f6e3b8; text-shadow: 0 1px 8px rgba(0,0,0,0.85); }
+.debate-style { font-size: 12px; color: #c9b184; text-shadow: 0 1px 6px rgba(0,0,0,0.8); }
+.debate-bubble {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 150px;
+  padding: 22px 28px;
+}
+.debate-text {
+  font-family: "Songti SC", "STSong", "STZhongsong", "SimSun", serif;
+  font-size: 15px;
+  line-height: 1.95;
+  color: #f4e8cd;
+  white-space: pre-wrap;
+}
+.debate-missing { color: #5a6376; font-style: italic; font-size: 13.5px; }
+.debate-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -2px;
+  background: #fbbf24;
+  animation: blink 1s infinite;
+}
+.debate-wait { color: #5a6376; font-style: italic; font-size: 13.5px; }
+.debate-section {
+  position: relative;
+  margin-bottom: 40px;
+  border: 1px solid #4a2d15;
+  border-left: 6px solid #c9962e;
+  border-radius: 20px;
+  padding: 0 0 60px;
+  overflow: hidden;
+  background: linear-gradient(180deg, rgba(16,10,6,0.92), rgba(12,8,4,0.96));
+  box-shadow: inset 0 0 160px rgba(0,0,0,0.45), 0 16px 44px rgba(0,0,0,0.55);
+  font-family: "Songti SC", "STSong", "STZhongsong", "SimSun", "Noto Serif CJK SC", serif;
+}
+.debate-section .chat-input, .debate-section .chip, .debate-section .chat-send { font-family: inherit; }
+.debate-section .error-box { margin: 18px 60px 0; padding: 18px; }
+
+/* 雪茄房全幅大图 */
+.debate-lounge { position: relative; overflow: hidden; }
+/* 高度加大 + cover 裁切；object-position 与出烟点同比例(70%,84%)，裁切后雪茄依然对准烟雾发射器 */
+.debate-lounge-img { display: block; width: 100%; height: clamp(420px, 45vw, 620px); object-fit: cover; object-position: 70% 84%; }
+.debate-smoke-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.debate-lounge-overlay {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 56px 24px 0;
+  background: linear-gradient(180deg, rgba(8,5,3,0.42), transparent 60%);
+}
+.debate-sec-title {
+  font-family: "Playfair Display", "Songti SC", "STSong", Georgia, serif;
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: 4px;
+  color: #f6e3b8;
+  text-shadow: 0 3px 28px rgba(0,0,0,0.92), 0 0 56px rgba(201,150,46,0.3);
+}
+.debate-sec-title .en {
+  font-style: italic;
+  font-weight: 600;
+  font-size: 24px;
+  color: #d4af6a;
+  letter-spacing: 2px;
+}
+.debate-sec-sub { font-size: 15px; color: #e0bd8e; text-shadow: 0 2px 12px rgba(0,0,0,0.9); letter-spacing: 1px; }
+
+/* 命题入口：话题在上、输入框在下，整体浮现于左下 */
+.debate-lounge-cta {
+  position: absolute;
+  left: 44px;
+  bottom: 28px;
+  width: 42%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: tickerFloatIn 0.9s ease-out 0.25s both;
+}
+@keyframes tickerFloatIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.debate-lounge-cta .debate-input-row { margin: 0; max-width: none; width: 100%; }
+.debate-lounge .chat-input {
+  background: rgba(12,7,4,0.80);
+  border-color: #5a3a1e;
+  backdrop-filter: blur(3px);
+}
+.debate-lounge .chip {
+  background: rgba(14,8,4,0.80);
+  backdrop-filter: blur(3px);
+}
+
+/* 话题滚动字幕：每次呈现两条，向上滚动 */
+.topic-ticker { height: 82px; overflow: hidden; }
+.topic-ticker-track {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: topicScroll 18s ease-in-out infinite;
+}
+.topic-ticker:hover .topic-ticker-track { animation-play-state: paused; }
+.topic-ticker-chip {
+  width: 100%;
+  height: 38px;
+  flex: none;
+  padding: 0 18px;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 999px;
+}
+@keyframes topicScroll {
+  0%, 18% { transform: translateY(0); }
+  25%, 43% { transform: translateY(-44px); }
+  50%, 68% { transform: translateY(-88px); }
+  75%, 93% { transform: translateY(-132px); }
+  100% { transform: translateY(-176px); }
+}
+
+/* 图下交互区 */
+.debate-section .debate-thread { margin: 20px 60px 0; }
+.debate-section .chat-input {
+  background: rgba(16,10,5,0.72);
+  border-color: #4a2f18;
+  color: #f0e6d2;
+  padding: 15px 20px;
+  font-size: 15.5px;
+}
+.debate-section .chat-input:focus { border-color: #c9962e; }
+.debate-section .chat-input::placeholder { color: #8a6a44; }
+.debate-section .chip {
+  background: rgba(24,14,8,0.72);
+  border-color: #4a2f18;
+  color: #d9c49a;
+  padding: 6px 14px;
+  font-size: 15px;
+}
+.debate-section .chip:hover { border-color: #c9962e; color: #f0d9a8; }
+.debate-section .debate-wait, .debate-section .debate-missing { color: #9a7a4e; }
+@media (max-width: 720px) {
+  .debate-section { padding-bottom: 36px; }
+  .debate-lounge-img { height: 480px; }
+  .debate-lounge-overlay { padding-top: 34px; }
+  .debate-lounge-cta { left: 22px; right: 22px; width: auto; bottom: 22px; }
+  .debate-section .debate-thread, .debate-section .error-box { margin-left: 22px; margin-right: 22px; }
+  .debate-thread { gap: 16px; }
+  .debate-card.left, .debate-card.right { margin-left: 0; margin-right: 0; }
+  .debate-portrait { width: 30%; }
+  .debate-bubble { padding: 16px 18px; min-height: 0; }
+  .debate-name { font-size: 15px; }
+  .debate-text { font-size: 13.5px; }
+  .debate-sec-title { font-size: 28px; }
+  .debate-sec-title .en { font-size: 16px; }
+  .debate-sec-sub { font-size: 12.5px; }
+}

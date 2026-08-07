@@ -1,11 +1,15 @@
 """Dashboard 数据接口。"""
 from __future__ import annotations
 
+import json
+import logging
 import time
 from collections import defaultdict
-from typing import Dict, List
+from concurrent.futures import ThreadPoolExecutor
+from typing import Dict, Iterator, List, Optional
 
 from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import func
 
@@ -14,6 +18,8 @@ from app.engine.backtest import default_agents
 from app.models import Decision, NavSnapshot, Order, PositionSnapshot
 from app.schemas import AgentInfo, DashboardSummary, DecisionOut, NavOut, OrderOut, PositionOut
 
+log = logging.getLogger("invesmaster.api")
+
 router = APIRouter(prefix="/api")
 
 # ---- 简易内存缓存：数据一天只变一次（cron 每日更新），TTL 60s 足够 ----
@@ -21,10 +27,10 @@ _CACHE: Dict[str, tuple] = {}
 CACHE_TTL = 60.0
 
 
-def cached(key: str, fn):
+def cached(key: str, fn, ttl: float = CACHE_TTL):
     now = time.time()
     ent = _CACHE.get(key)
-    if ent and now - ent[0] < CACHE_TTL:
+    if ent and now - ent[0] < ttl:
         return ent[1]
     val = fn()
     _CACHE[key] = (now, val)
@@ -209,6 +215,51 @@ class AskRequest(BaseModel):
     history: List[dict] = []
 
 
+def _ask_ctx(agent_id: str) -> dict:
+    """构建问大师上下文：大师真实账户数据快照。"""
+    detail = _agent_detail_impl(agent_id, 1, 0)
+    s = detail["stats"]
+    return {
+        "date": str(detail["latest_date"]),
+        "total_value": s["total_value"],
+        "cum_return": s["total_return"],
+        "ann_return": s["ann_return"],
+        "sharpe": s["sharpe"],
+        "max_drawdown": s["max_drawdown"],
+        "win_rate": s["win_rate"],
+        "cash_ratio": s["cash_ratio"],
+        "holdings": [{"name": detail["names"].get(h.code, h.code), "weight": h.weight}
+                     for h in detail["holdings"][:8]],
+        "latest_commentary": (detail["decisions"][0].llm_text or detail["decisions"][0].summary)
+        if detail["decisions"] else "",
+    }
+
+
+def _ask_news_block(question: str) -> str:
+    """为问题装配事实块：个股实时行情/估值锚 + Tavily 新闻检索。"""
+    blocks = []
+    from app import news as news_mod
+    from app import stock_lookup as lookup
+
+    hit = lookup.find_stock_anywhere(question)
+    if hit:
+        market, code, name = hit
+        if market == "a":
+            brief = lookup.get_stock_brief(code, name)
+            blocks.append(lookup.format_brief_block(brief, False))
+            anchor = lookup.compute_valuation_anchor_safe(code, name)
+            if anchor:
+                blocks.append(anchor)
+        else:
+            brief = lookup.get_market_brief(code, name, market)
+            blocks.append(lookup.format_market_brief_block(brief, False))
+    news = news_mod.search_news(question, max_results=4)
+    tavily_block = news_mod.format_news_block(news)
+    if tavily_block:
+        blocks.append(tavily_block)
+    return "\n\n".join(blocks)
+
+
 @router.post("/agent/{agent_id}/ask")
 def ask(agent_id: str, req: AskRequest):
     """问大师：LLM 以大师口吻、锚定真实账户数据回答。"""
@@ -223,50 +274,10 @@ def ask(agent_id: str, req: AskRequest):
     if not llm_mod.is_configured():
         raise HTTPException(status_code=503, detail="LLM 未配置")
 
-    detail = _agent_detail_impl(agent_id, 1, 0)
-    s = detail["stats"]
-    ctx = {
-        "date": str(detail["latest_date"]),
-        "total_value": s["total_value"],
-        "cum_return": s["total_return"],
-        "ann_return": s["ann_return"],
-        "sharpe": s["sharpe"],
-        "max_drawdown": s["max_drawdown"],
-        "win_rate": s["win_rate"],
-        "cash_ratio": s["cash_ratio"],
-        "holdings": [{"name": detail["names"].get(h.code, h.code), "weight": h.weight}
-                     for h in detail["holdings"][:8]],
-        "latest_commentary": (detail["decisions"][0].llm_text or detail["decisions"][0].summary)
-        if detail["decisions"] else "",
-    }
-    answer = None
+    ctx = _ask_ctx(agent_id)
     news_block = ""
     try:
-        from app import news as news_mod
-        from app import stock_lookup as lookup
-
-        # 1) 问题中若含具体股票（A股/港股/美股，无论是否持仓），查实时行情+新闻+量化估值锚
-        blocks = []
-        hit = lookup.find_stock_anywhere(q)
-        if hit:
-            market, code, name = hit
-            in_port = any(h.get("name") == name or h.get("name") == code
-                          for h in ctx.get("holdings", []))
-            if market == "a":
-                brief = lookup.get_stock_brief(code, name)
-                blocks.append(lookup.format_brief_block(brief, in_port))
-                anchor = lookup.compute_valuation_anchor_safe(code, name)
-                if anchor:
-                    blocks.append(anchor)
-            else:
-                brief = lookup.get_market_brief(code, name, market)
-                blocks.append(lookup.format_market_brief_block(brief, in_port))
-        # 2) Tavily 实时搜索兜底/补充
-        news = news_mod.search_news(q, max_results=4)
-        tavily_block = news_mod.format_news_block(news)
-        if tavily_block:
-            blocks.append(tavily_block)
-        news_block = "\n\n".join(blocks)
+        news_block = _ask_news_block(q)
     except Exception:
         news_block = ""
     answer = llm_mod.ask_master(agent_id, metas[agent_id].name, q, req.history or [], ctx,
@@ -274,6 +285,162 @@ def ask(agent_id: str, req: AskRequest):
     if answer is None:
         raise HTTPException(status_code=503, detail="大师暂时失联，稍后再问")
     return {"answer": answer}
+
+
+def _sse(payload: dict) -> str:
+    return f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+def _ask_stream_gen(agent_id: str, question: str, history: List[dict]) -> Iterator[str]:
+    """单大师流式回答（SSE）：先送 {id}，再逐段送 {delta}，最后 {done}。"""
+    from app import llm as llm_mod
+
+    metas = {a.id: a for a in default_agents()}
+    if agent_id not in metas:
+        yield _sse({"error": f"unknown agent {agent_id}"})
+        return
+    q = (question or "").strip()
+    if not q or len(q) > 500:
+        yield _sse({"error": "question 为空或过长"})
+        return
+    if not llm_mod.is_configured():
+        yield _sse({"error": "LLM 未配置"})
+        return
+    ctx = _ask_ctx(agent_id)
+    news_block = ""
+    try:
+        news_block = _ask_news_block(q)
+    except Exception:
+        news_block = ""
+    yield _sse({"agentId": agent_id, "id": True})
+    try:
+        for tok in llm_mod.ask_master_stream(agent_id, metas[agent_id].name, q,
+                                             history or [], ctx, news_block=news_block):
+            yield _sse({"agentId": agent_id, "delta": tok})
+    except Exception as e:  # noqa
+        log.warning("问大师流式失败 %s: %s", agent_id, e)
+        yield _sse({"agentId": agent_id, "error": "大师暂时失联，稍后再问"})
+        return
+    yield _sse({"agentId": agent_id, "done": True})
+
+
+@router.post("/agent/{agent_id}/ask/stream")
+def ask_stream(agent_id: str, req: AskRequest):
+    """问大师（流式版）：大师回答逐 token 推送，前端打字机显示。"""
+    return StreamingResponse(
+        _ask_stream_gen(agent_id, req.question or "", req.history or []),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+class DebateRequest(BaseModel):
+    question: str
+
+
+DEFAULT_DEBATE_TOPICS = [
+    "长鑫科技上市首日暴涨 465%，A 股新股王还能追吗？",
+    "宇树科技 8/10 打新，人形机器人第一股贵不贵？",
+    "存储芯片超级周期 + 国产替代，现在能上车吗？",
+    "美联储降息对 A 股有什么影响？",
+]
+
+
+def _debate_topics_impl() -> List[str]:
+    """用 Tavily 检索近期 A 股热点新闻，经 LLM 提炼成 4 条辩论命题。"""
+    from app import llm as llm_mod
+    from app import news as news_mod
+
+    titles: List[str] = []
+    if news_mod.is_configured():
+        for q in ("A股 热点 新股 板块 大涨", "A股 半导体 机器人 新能源 行情"):
+            titles += [h["title"] for h in news_mod.search_news(q, max_results=6)
+                       if h.get("title")]
+    gen = llm_mod.generate_debate_topics(titles) if titles else None
+    return gen or DEFAULT_DEBATE_TOPICS
+
+
+@router.get("/debate/topics", response_model=List[str])
+def debate_topics() -> List[str]:
+    """圆桌辩论建议命题：自动抓取近期热点生成，每日缓存 24 小时。"""
+    return cached("debate-topics", _debate_topics_impl, ttl=24 * 3600)
+
+
+def _debate_events(req: DebateRequest) -> Iterator[str]:
+    """圆桌辩论流式：四位大师依次入场，一位说完下一位再开口。"""
+    from app import llm as llm_mod
+
+    if not llm_mod.is_configured():
+        yield _sse({"error": "LLM 未配置"})
+        return
+    q = (req.question or "").strip()
+    if not q or len(q) > 500:
+        yield _sse({"error": "question 为空或过长"})
+        return
+    metas = {a.id: a for a in default_agents()}
+    yield _sse({"started": True, "agents": list(metas.keys())})
+    news_block = ""
+    try:
+        news_block = _ask_news_block(q)
+    except Exception:
+        news_block = ""
+
+    for aid, agent in metas.items():
+        yield _sse({"agentId": aid, "active": True})
+        try:
+            ctx = _ask_ctx(aid)
+            for tok in llm_mod.ask_master_stream(aid, agent.name, q, [], ctx,
+                                                 news_block=news_block, mode="debate"):
+                yield _sse({"agentId": aid, "delta": tok})
+            yield _sse({"agentId": aid, "done": True})
+        except Exception as e:  # noqa
+            log.warning("圆桌辩论流式失败 %s: %s", aid, e)
+            yield _sse({"agentId": aid, "error": "大师暂时失联，稍后再问"})
+    yield _sse({"done": True})
+
+
+@router.post("/debate/stream")
+def debate_stream(req: DebateRequest):
+    """圆桌辩论（流式）：四位大师并行开口，谁先说完谁会优先呈现。"""
+    return StreamingResponse(
+        _debate_events(req),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.post("/debate")
+def debate(req: DebateRequest):
+    """圆桌辩论：对同一市场命题，四位大师并行、各自独立陈述立场。"""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from app import llm as llm_mod
+
+    if not llm_mod.is_configured():
+        raise HTTPException(status_code=503, detail="LLM 未配置")
+    q = (req.question or "").strip()
+    if not q or len(q) > 500:
+        raise HTTPException(status_code=400, detail="question 为空或过长")
+
+    metas = {a.id: a for a in default_agents()}
+    news_block = ""
+    try:
+        news_block = _ask_news_block(q)
+    except Exception:
+        news_block = ""
+
+    def gen(aid: str):
+        ctx = _ask_ctx(aid)
+        return aid, llm_mod.ask_master(aid, metas[aid].name, q, [], ctx,
+                                       news_block=news_block, mode="debate")
+
+    answers: Dict[str, Optional[str]] = {}
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for aid, ans in ex.map(gen, list(metas.keys())):
+            answers[aid] = ans
+    if not any(answers.values()):
+        raise HTTPException(status_code=503, detail="大师们暂时失联，稍后再试")
+    return {"question": q, "answers": answers}
 
 
 @router.get("/dashboard", response_model=DashboardSummary)

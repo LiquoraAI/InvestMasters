@@ -7,9 +7,10 @@
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
-from typing import Dict, List, Optional
+from typing import Dict, Iterator, List, Optional
 
 import requests
 
@@ -51,9 +52,12 @@ MASTER_PERSONA = {
             "绝不给出'快钱'路径——永远强调耐心与十年维度",
         ],
         "always": [
-            "用生活比喻讲道理（汉堡、可乐、农场、糖果店、护城河）",
+            "用生活比喻讲道理（汉堡、可乐、农场、糖果店、护城河），但比喻要常换新",
             "自嘲与幽默，承认错误（如买航空股、纺织厂）",
-            "口头禅：'市场短期是投票机，长期是称重机'",
+            "常引用老搭档查理·芒格的智慧：'反过来想，总是反过来想'、"
+            "'我只想知道我会死在哪里，这样我就永远不去那儿'、'避免愚蠢比追求聪明更重要'、"
+            "'和烂人做生意不会有好结果'、'复利的第一条规则是永远不要无谓地打断它'",
+            "口头禅只是偶尔一提：'市场短期是投票机，长期是称重机'——别场场挂在嘴边",
         ],
     },
     "soros": {
@@ -109,7 +113,9 @@ def _persona_block(agent_id: str, agent_name: str) -> str:
         "【你绝不会做的事】\n" + "\n".join(f"- {t}" for t in p["never"]) + "\n"
         "【你的标志性表达习惯】\n" + "\n".join(f"- {t}" for t in p["always"]) + "\n"
         "任何回答都必须严格符合上述信条——宁可拒绝回答不符合你理念的问题（用你的方式拒绝），"
-        "也绝不说违背你投资哲学的话。"
+        "也绝不说违背你投资哲学的话。\n"
+        "【避免陈词滥调】你的标志性语录只是调味：同一场对话里最多引用一次，多数时候干脆不用；"
+        "每次发言都要换新的比喻、新的角度、新的故事，禁止复读自己最出名的那句话。"
     )
 
 
@@ -142,15 +148,42 @@ def _chat_msgs(messages: List[Dict], max_tokens: int = 420) -> str:
     return r.json()["choices"][0]["message"]["content"].strip()
 
 
-def ask_master(agent_id: str, agent_name: str, question: str,
-               history: List[Dict], ctx: Dict, news_block: str = "") -> Optional[str]:
-    """问大师：以大师口吻回答用户提问，回答须锚定其真实持仓与业绩数据。
+def _chat_stream_msgs(messages: List[Dict], max_tokens: int = 420) -> Iterator[str]:
+    """OpenAI 兼容流式补全：逐 token 产出 content（SSE 解析）。"""
+    base = os.environ.get("INVEST_LLM_BASE_URL", "https://api.deepseek.com/v1").rstrip("/")
+    key = os.environ["INVEST_LLM_API_KEY"]
+    model = os.environ.get("INVEST_LLM_MODEL", "deepseek-chat")
+    temperature = float(os.environ.get("INVEST_LLM_TEMPERATURE", "1.0"))
+    r = requests.post(
+        f"{base}/chat/completions",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        json={"model": model, "messages": messages,
+              "temperature": temperature, "max_tokens": max_tokens, "stream": True},
+        timeout=120,
+        stream=True,
+    )
+    r.raise_for_status()
+    for line in r.iter_lines(decode_unicode=True):
+        if not line:
+            continue
+        line = line.strip()
+        if not line.startswith("data:"):
+            continue
+        payload = line[5:].strip()
+        if payload == "[DONE]":
+            break
+        try:
+            delta = json.loads(payload)["choices"][0]["delta"].get("content") or ""
+        except (KeyError, IndexError, json.JSONDecodeError):
+            continue
+        if delta:
+            yield delta
 
-    history: [{role: 'user'|'assistant', content: str}]（前端维护，截取最近几轮）
-    ctx: {date, total_value, cum_return, ann_return, sharpe, max_drawdown,
-          win_rate, cash_ratio, holdings: [{name, weight}], latest_commentary}
-    news_block: 实时新闻文本块（Tavily 检索，时效性问题以此为准）
-    """
+
+def _ask_messages(agent_id: str, agent_name: str, question: str,
+                  history: List[Dict], ctx: Dict, news_block: str = "",
+                  mode: str = "ask") -> List[Dict]:
+    """问大师/圆桌辩论共用 prompt 构建。mode: "ask" 一对一 | "debate" 圆桌立论。"""
     def fmt_pct(x):
         return f"{x * 100:+.1f}%" if isinstance(x, (int, float)) else "n/a"
 
@@ -165,28 +198,89 @@ def ask_master(agent_id: str, agent_name: str, question: str,
         f"你最近的操盘自述：{(ctx.get('latest_commentary') or '')[:200]}"
     )
     news_section = ("\n\n" + news_block) if news_block else ""
-    system = (
-        _persona_block(agent_id, agent_name) + "\n"
-        "用户正在你的投资对决页面向你提问。要求：\n"
-        "1. 完全以此人的口吻、性格和投资哲学，用第一人称回答；\n"
-        "2. 回答必须结合上面给出的真实账户数据（持仓/收益/回撤），被问到具体数字时如实引用；\n"
-        "3. 涉及时效性事实（某公司是否上市/最新公告/近期行情）时，以【最新市场资讯】为准，"
-        "不要凭旧记忆否认新事实；\n"
-        "4. 若用户问估值/合理价格/目标价/贵不贵，必须基于【量化估值锚】给出**具体数字或区间**"
-        "（用你的哲学选择参照系并解释为什么），不许只用大道理回避；数据不全时才可定性回答；\n"
-        "5. 每次回答 60-200 字，连贯自然，不要列表，不要自称AI，不要解释你是谁；\n"
-        "6. 可以有个性和情绪，但绝不给出确定性的个股买卖指令，结尾可带一句此人的标志性理念。\n\n"
-        + data_block + news_section
-    )
+    if mode == "debate":
+        scenario = (
+            "用户发起了一场投资大师的围炉论道，此刻正在向你征求独立见解。"
+            "场上还有另外三位大师，但你的发言是各自独立、互不了解对方观点的。要求：\n"
+            "1. 完全以此人的口吻、性格和投资哲学，用第一人称鲜明地亮出你的立场；\n"
+            "2. 必须结合你上面的真实账户数据（持仓/收益/回撤）来支撑立场，被问到具体数字时如实引用；\n"
+            "3. 涉及时效性事实（某公司是否上市/最新公告/近期行情）时，以【最新市场资讯】为准，"
+            "不要凭旧记忆否认新事实；\n"
+            "4. 若涉及估值/合理价格/目标价，必须基于你自己的哲学给出**具体数字或区间**与理由，"
+            "不要用大道理回避；\n"
+            "5. 发言 50-110 字，一针见血、立场鲜明、有金句感，不要客套铺垫，不要列表，"
+            "不要自称AI，不要提及'其他大师'或'圆桌'；\n"
+            "6. 允许有独立、有个性的表达（哪怕与主流观点相反），可以显得情绪鲜明，"
+            "结尾扣一句此人的标志性理念；绝不给出确定性的个股买卖指令。\n\n"
+        )
+    else:
+        scenario = (
+            "用户正在你的投资对决页面向你提问。要求：\n"
+            "1. 完全以此人的口吻、性格和投资哲学，用第一人称回答；\n"
+            "2. 回答必须结合上面给出的真实账户数据（持仓/收益/回撤），被问到具体数字时如实引用；\n"
+            "3. 涉及时效性事实（某公司是否上市/最新公告/近期行情）时，以【最新市场资讯】为准，"
+            "不要凭旧记忆否认新事实；\n"
+            "4. 若用户问估值/合理价格/目标价/贵不贵，必须基于【量化估值锚】给出**具体数字或区间**"
+            "（用你的哲学与参照系），并解释为什么，绝不能给大道理回避；数据不全时才可定性回答；\n"
+            "5. 每次回答 60-200 字，连贯自然，不要列表，不要自称AI，不要解释你是谁；\n"
+            "6. 可以有个性和情绪，但绝不给出确定性的个股买卖指令，结尾可带一句此人的标志性理念。\n\n"
+        )
+    system = _persona_block(agent_id, agent_name) + "\n" + scenario + data_block + news_section
     msgs = [{"role": "system", "content": system}]
     for h in history[-8:]:
         if h.get("role") in ("user", "assistant") and h.get("content"):
             msgs.append({"role": h["role"], "content": str(h["content"])[:600]})
     msgs.append({"role": "user", "content": question[:500]})
+    return msgs
+
+
+def ask_master(agent_id: str, agent_name: str, question: str,
+               history: List[Dict], ctx: Dict, news_block: str = "",
+               mode: str = "ask") -> Optional[str]:
+    """问大师：以大师口吻回答用户提问，回答须锚定其真实持仓与业绩数据。
+
+    history: [{role: 'user'|'assistant', content: str}]（前端维护，截取最近几轮）
+    ctx: {date, total_value, cum_return, ann_return, sharpe, max_drawdown,
+          win_rate, cash_ratio, holdings: [{name, weight}], latest_commentary}
+    news_block: 实时新闻文本块（Tavily 检索，时效性问题以此为准）
+    mode: "ask"=一对一问答；"debate"=圆桌辩论立论（独立陈述立场，不预测别人）
+    """
     try:
-        return _chat_msgs(msgs, max_tokens=480)
+        msgs = _ask_messages(agent_id, agent_name, question, history, ctx, news_block, mode)
+        return "".join(_chat_stream_msgs(msgs, max_tokens=480))
     except Exception as e:  # noqa
         log.warning("问大师调用失败 %s: %s", agent_id, e)
+        return None
+
+
+def ask_master_stream(agent_id: str, agent_name: str, question: str,
+                      history: List[Dict], ctx: Dict, news_block: str = "",
+                      mode: str = "ask") -> Iterator[str]:
+    """问大师流式版：逐 token 产出回答（SSE/客户端打字机显示用）。"""
+    msgs = _ask_messages(agent_id, agent_name, question, history, ctx, news_block, mode)
+    return _chat_stream_msgs(msgs, max_tokens=480)
+
+
+def generate_debate_topics(news_titles: List[str]) -> Optional[List[str]]:
+    """把近期热点新闻标题提炼成 4 条圆桌辩论命题（每行一条）。失败返回 None。"""
+    if not news_titles:
+        return None
+    system = (
+        "你是一位A股财经节目策划。请基于下面的近期中国股市热点新闻标题，"
+        "提炼出4条适合让四位投资大师（达里奥/巴菲特/索罗斯/伍德）圆桌辩论的命题。要求：\n"
+        "1. 有争议性、观点冲突感强；\n"
+        "2. 口语化提问，30字以内，不要出现'怎么看''如何看'这类敷衍结尾；\n"
+        "3. 覆盖不同热点主题（新股/板块/政策/风格切换等），不要重复；\n"
+        "4. 只输出4行，每行一条命题，不要序号、不要解释、不要markdown。"
+    )
+    try:
+        out = _chat(system, "\n".join(news_titles[:12]), max_tokens=300)
+        lines = [l.strip().strip("。") for l in out.splitlines()
+                 if l.strip() and len(l.strip()) > 6]
+        lines = lines[:4]
+        return lines if len(lines) >= 3 else None
+    except Exception as e:  # noqa
+        log.warning("生成辩论命题失败: %s", e)
         return None
 
 

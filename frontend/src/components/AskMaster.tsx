@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AgentInfo } from "../api/client";
+import { AgentInfo, streamAsk } from "../api/client";
 import Portrait from "./Portrait";
 
 interface Msg {
@@ -25,11 +25,12 @@ export default function AskMaster({ agent }: { agent: AgentInfo }) {
   });
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [streaming, setStreaming] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+  }, [messages, loading, streaming]);
 
   useEffect(() => {
     sessionStorage.setItem(storageKey, JSON.stringify(messages.slice(-30)));
@@ -42,20 +43,28 @@ export default function AskMaster({ agent }: { agent: AgentInfo }) {
     setMessages((m) => [...m, { role: "user", content: question }]);
     setInput("");
     setLoading(true);
+    setStreaming("");
+    let acc = "";
+    const flush = () => {
+      if (acc) setMessages((m) => [...m, { role: "assistant", content: acc }]);
+    };
     try {
-      const r = await fetch(`/api/agent/${agent.id}/ask`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, history }),
+      await streamAsk(agent.id, question, history, {
+        onDelta: (_id, delta) => {
+          acc += delta;
+          setStreaming(acc);
+        },
+        onError: (msg) => {
+          acc += `（${msg}）`;
+          setStreaming(acc);
+        },
       });
-      const d = await r.json();
-      setMessages((m) => [
-        ...m,
-        { role: "assistant", content: d.answer ?? d.detail ?? "（大师沉默了，稍后再问）" },
-      ]);
     } catch {
-      setMessages((m) => [...m, { role: "assistant", content: "（网络开小差了，稍后再问）" }]);
+      acc += "（网络开小差了，稍后再问）";
+      setStreaming(acc);
     }
+    flush();
+    setStreaming(null);
     setLoading(false);
   };
 
@@ -87,9 +96,15 @@ export default function AskMaster({ agent }: { agent: AgentInfo }) {
         {loading && (
           <div className="chat-row master">
             <div className="chat-avatar"><Portrait agentId={agent.id} className="avatar-img" /></div>
-            <div className="bubble master-bubble thinking">
-              <span className="dot" /><span className="dot" /><span className="dot" /> 大师思考中…
-            </div>
+            {streaming ? (
+              <div className="bubble master-bubble" style={{ borderColor: agent.color }}>
+                {streaming}<span className="debate-cursor" />
+              </div>
+            ) : (
+              <div className="bubble master-bubble thinking">
+                <span className="dot" /><span className="dot" /><span className="dot" /> 大师思考中…
+              </div>
+            )}
           </div>
         )}
         <div ref={bottomRef} />

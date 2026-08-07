@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { DashboardSummary } from "../api/client";
+import DebateSection from "../components/DebateSection";
 import NavChart from "../components/NavChart";
 import PortraitCard from "../components/PortraitCard";
 import RangeSelector, { RangeKey, RANGES, cutoffDate } from "../components/RangeSelector";
@@ -69,6 +70,8 @@ export default function ArenaPage({ data, range, onRangeChange, onSelectAgent }:
           />
         ))}
       </div>
+
+      <DebateSection agents={data.agents} />
 
       <section className="chart-section dark">
         <NavChart nav={filteredNav} agents={data.agents} />

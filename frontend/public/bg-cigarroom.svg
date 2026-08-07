@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#160d06"/>
+      <stop offset="0.12" stop-color="#2a180c"/>
+      <stop offset="0.5" stop-color="#3a2110"/>
+      <stop offset="0.88" stop-color="#2a180c"/>
+      <stop offset="1" stop-color="#160d06"/>
+    </linearGradient>
+    <linearGradient id="wain" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#120a04"/>
+      <stop offset="0.5" stop-color="#25160a"/>
+      <stop offset="1" stop-color="#120a04"/>
+    </linearGradient>
+    <radialGradient id="lamp" cx="0.5" cy="0.3" r="0.78">
+      <stop offset="0" stop-color="#ffdfa6" stop-opacity="0.30"/>
+      <stop offset="0.5" stop-color="#cf9040" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vig" cx="0.5" cy="0.48" r="0.74">
+      <stop offset="0.55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </radialGradient>
+    <radialGradient id="tableTop" cx="0.5" cy="0.35" r="0.65">
+      <stop offset="0" stop-color="#41260f"/>
+      <stop offset="1" stop-color="#140b05"/>
+    </radialGradient>
+    <filter id="smBlur" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="smBlur2" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <!-- 木饰面板墙 -->
+  <rect width="1600" height="560" fill="url(#wood)"/>
+  <!-- 竖向拼板缝 + 高光 -->
+  <g stroke="#100803" stroke-width="3" opacity="0.9">
+    <line x1="160"  y1="0" x2="160"  y2="440"/><line x1="320" y1="0" x2="320" y2="440"/>
+    <line x1="480"  y1="0" x2="480"  y2="440"/><line x1="640" y1="0" x2="640" y2="440"/>
+    <line x1="800"  y1="0" x2="800"  y2="440"/><line x1="960" y1="0" x2="960" y2="440"/>
+    <line x1="1120" y1="0" x2="1120" y2="440"/><line x1="1280" y1="0" x2="1280" y2="440"/>
+    <line x1="1440" y1="0" x2="1440" y2="440"/>
+  </g>
+  <g stroke="#5a3519" stroke-width="2" opacity="0.35">
+    <line x1="164"  y1="0" x2="164"  y2="440"/><line x1="324" y1="0" x2="324" y2="440"/>
+    <line x1="484"  y1="0" x2="484"  y2="440"/><line x1="644" y1="0" x2="644" y2="440"/>
+    <line x1="804"  y1="0" x2="804"  y2="440"/><line x1="964" y1="0" x2="964" y2="440"/>
+    <line x1="1124" y1="0" x2="1124" y2="440"/><line x1="1284" y1="0" x2="1284" y2="440"/>
+    <line x1="1444" y1="0" x2="1444" y2="440"/>
+  </g>
+  <!-- 木面纹理 -->
+  <g stroke="#2a170a" stroke-width="2" opacity="0.4" fill="none">
+    <path d="M0,80 Q400,40 1600,90 M40,220 Q520,180 1580,230 M0,360 Q420,320 1600,368"/>
+    <path d="M0,150 Q600,120 1580,150 M80,300 Q700,268 1590,300"/>
+  </g>
+
+  <!-- 护墙板下部 -->
+  <rect y="440" width="1600" height="120" fill="url(#wain)"/>
+  <rect y="440" width="1600" height="8" fill="#5a3617" opacity="0.9"/>
+  <rect y="444" width="1600" height="2" fill="#e8be79" opacity="0.35"/>
+  <g fill="none" stroke="#100803" stroke-width="3">
+    <rect x="60"  y="470" width="310" height="80"/><rect x="420" y="470" width="310" height="80"/>
+    <rect x="780" y="470" width="310" height="80"/><rect x="1140" y="470" width="310" height="80"/>
+  </g>
+  <g fill="none" stroke="#4a2c13" stroke-width="2" opacity="0.55">
+    <rect x="68"  y="478" width="294" height="64"/><rect x="428" y="478" width="294" height="64"/>
+    <rect x="788" y="478" width="294" height="64"/><rect x="1148" y="478" width="294" height="64"/>
+  </g>
+
+  <!-- 暖色吊灯光斑 -->
+  <ellipse cx="800" cy="150" rx="640" ry="300" fill="url(#lamp)"/>
+  <!-- 墙边烛台微光 -->
+  <ellipse cx="120" cy="300" rx="160" ry="180" fill="url(#lamp)" opacity="0.5"/>
+  <ellipse cx="1480" cy="300" rx="160" ry="180" fill="url(#lamp)" opacity="0.5"/>
+
+  <!-- 缭绕雪茄烟雾 -->
+  <g filter="url(#smBlur)" fill="#e8d5ab" opacity="0.10">
+    <path d="M420,460 C360,390 470,360 430,280 C400,220 470,170 440,90 C420,40 450,20 470,0"/>
+    <path d="M1130,470 C1200,400 1090,360 1140,270 C1175,210 1110,160 1145,90 C1165,50 1135,20 1115,0"/>
+    <path d="M800,470 C780,390 840,350 810,270 C785,205 825,160 805,90"/>
+  </g>
+  <g filter="url(#blur2)" fill="#d9c8a8" opacity="0.16">
+    <path d="M892,512 C882,468 910,448 894,402 C880,360 906,340 893,296 C881,258 902,238 890,196"/>
+  </g>
+
+  <!-- 圆桌剪影 -->
+  <ellipse cx="800" cy="566" rx="380" ry="78" fill="url(#tableTop)"/>
+  <ellipse cx="800" cy="560" rx="380" ry="66" fill="none" stroke="#5c3a1c" stroke-width="5" opacity="0.7"/>
+  <ellipse cx="800" cy="560" rx="330" ry="56" fill="none" stroke="#2a170a" stroke-width="3" opacity="0.5"/>
+  <!-- 桌上的雪茄 -->
+  <g transform="translate(896,532) rotate(-10)">
+    <rect x="-2" y="0" width="118" height="9" rx="4.5" fill="#7a451f"/>
+    <rect x="-2" y="0" width="118" height="4" fill="#96562c" opacity="0.7"/>
+    <rect x="-2" y="7.5" width="118" height="1.6" fill="#1c0e05" opacity="0.6"/>
+    <circle cx="118" cy="4.5" r="5" fill="#ff8533">
+      <animate attributeName="opacity" values="1;0.5;1" dur="2.6s" repeatCount="indefinite"/>
+    </circle>
+    <ellipse cx="62" cy="-4" rx="6" ry="2.5" fill="#f7e7c2" opacity="0.7"/>
+  </g>
+
+  <!-- 暗角 -->
+  <rect width="1600" height="560" fill="url(#vig)"/>
+</svg>
