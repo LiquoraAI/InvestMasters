@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from "react";
+import { AgentInfo } from "../api/client";
+import Portrait from "./Portrait";
+
+interface Msg {
+  role: "user" | "assistant";
+  content: string;
+}
+
+const SUGGESTIONS: Record<string, string[]> = {
+  dalio: ["你现在为什么高配债券？", "怎么看当前的债务周期？", "回撤 4% 是怎么做到的？"],
+  buffett: ["你亏了近 20%，慌吗？", "为什么敢重仓白酒？", "什么时候会卖出？"],
+  soros: ["现在的市场是反身性拐点吗？", "你什么时候会认错？", "防御到什么时候？"],
+  wood: ["你最看好哪个颠覆平台？", "回撤 30% 你还拿得住吗？", "为什么不配债券？"],
+};
+
+export default function AskMaster({ agent }: { agent: AgentInfo }) {
+  const storageKey = `ask_${agent.id}`;
+  const [messages, setMessages] = useState<Msg[]>(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem(storageKey) || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  useEffect(() => {
+    sessionStorage.setItem(storageKey, JSON.stringify(messages.slice(-30)));
+  }, [messages, storageKey]);
+
+  const send = async (q?: string) => {
+    const question = (q ?? input).trim();
+    if (!question || loading) return;
+    const history = messages.slice(-8);
+    setMessages((m) => [...m, { role: "user", content: question }]);
+    setInput("");
+    setLoading(true);
+    try {
+      const r = await fetch(`/api/agent/${agent.id}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, history }),
+      });
+      const d = await r.json();
+      setMessages((m) => [
+        ...m,
+        { role: "assistant", content: d.answer ?? d.detail ?? "（大师沉默了，稍后再问）" },
+      ]);
+    } catch {
+      setMessages((m) => [...m, { role: "assistant", content: "（网络开小差了，稍后再问）" }]);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="ask-panel" style={{ borderColor: agent.color }}>
+      <div className="ask-head">
+        <span>💬 问大师 · <span className="en">Ask The Master</span></span>
+        <span className="ask-sub">基于真实持仓与投资哲学作答</span>
+      </div>
+
+      <div className="chat-box">
+        {messages.length === 0 && (
+          <div className="chat-empty">
+            向 {agent.name} 提问——{agent.id === "wood" ? "她" : "他"}会以{agent.id === "wood" ? "她" : "他"}自己的投资哲学和当前真实持仓回答你。
+          </div>
+        )}
+        {messages.map((m, i) =>
+          m.role === "user" ? (
+            <div key={i} className="chat-row user">
+              <div className="bubble user-bubble">{m.content}</div>
+            </div>
+          ) : (
+            <div key={i} className="chat-row master">
+              <div className="chat-avatar"><Portrait agentId={agent.id} className="avatar-img" /></div>
+              <div className="bubble master-bubble" style={{ borderColor: agent.color }}>{m.content}</div>
+            </div>
+          )
+        )}
+        {loading && (
+          <div className="chat-row master">
+            <div className="chat-avatar"><Portrait agentId={agent.id} className="avatar-img" /></div>
+            <div className="bubble master-bubble thinking">
+              <span className="dot" /><span className="dot" /><span className="dot" /> 大师思考中…
+            </div>
+          </div>
+        )}
+        <div ref={bottomRef} />
+      </div>
+
+      {messages.length === 0 && (
+        <div className="suggestions">
+          {(SUGGESTIONS[agent.id] ?? []).map((s) => (
+            <button key={s} className="chip" onClick={() => send(s)}>{s}</button>
+          ))}
+        </div>
+      )}
+
+      <div className="chat-input-row">
+        <input
+          className="chat-input"
+          placeholder={`问 ${agent.name} 任何投资问题…`}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && send()}
+          maxLength={500}
+        />
+        <button className="chat-send" style={{ background: agent.color }} onClick={() => send()} disabled={loading || !input.trim()}>
+          发送
+        </button>
+      </div>
+    </div>
+  );
+}
