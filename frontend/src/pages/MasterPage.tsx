@@ -10,7 +10,8 @@ import {
 } from "recharts";
 import { AgentDetail, fetchAgentDetail } from "../api/client";
 import AskMaster from "../components/AskMaster";
-import Portrait from "../components/Portrait";
+import { BUFFETT_AGENT_ID, BUFFETT_AGENT_LABEL, BuffettIdentity } from "../components/BuffettIdentity";
+import Portrait, { PortraitTribute } from "../components/Portrait";
 import RangeSelector, { RangeKey, RANGES, cutoffDate } from "../components/RangeSelector";
 
 interface Props {
@@ -53,6 +54,7 @@ export default function MasterPage({ agentId, range, onRangeChange, onBack }: Pr
   if (!detail) return <div className="page center">加载中…</div>;
 
   const { agent, stats, holdings, decisions, orders, names } = detail;
+  const isBuffett = agent.id === BUFFETT_AGENT_ID;
   const chartData = filteredNav.map(([d, tv]) => ({ date: d, value: tv }));
 
   const statItems = [
@@ -75,13 +77,20 @@ export default function MasterPage({ agentId, range, onRangeChange, onBack }: Pr
       <div className="master-banner" style={{ borderColor: agent.color }}>
         <div className="master-portrait">
           <Portrait agentId={agent.id} className="portrait-img" />
+          <PortraitTribute agentId={agent.id} />
         </div>
         <div className="master-info">
           <div className="m-title">
             <h2>{agent.name}</h2>
             <span className="m-cn-name">{agent.cn_name}</span>
+            <BuffettIdentity agentId={agent.id} />
             <span className="m-style" style={{ background: agent.color }}>{agent.style}</span>
           </div>
+          {isBuffett && (
+            <p className="buffett-remembrance">
+              致敬「奥马哈先知」<span lang="en">（Oracle of Omaha）</span>。愿他的投资智慧与远见长存。
+            </p>
+          )}
           <p className="m-philosophy">“{agent.philosophy}”</p>
           <RangeSelector value={range} onChange={onRangeChange} />
         </div>
@@ -94,7 +103,7 @@ export default function MasterPage({ agentId, range, onRangeChange, onBack }: Pr
             <span className="llm-date">{decisions[0].trade_date}</span>
           </div>
           <p className="llm-text">{decisions[0].llm_text}</p>
-          <div className="llm-name">—— {agent.name}</div>
+          <div className="llm-name">—— {isBuffett ? BUFFETT_AGENT_LABEL : agent.name}</div>
         </div>
       )}
 

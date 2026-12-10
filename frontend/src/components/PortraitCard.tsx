@@ -1,5 +1,6 @@
 import { AgentInfo } from "../api/client";
-import Portrait from "./Portrait";
+import Portrait, { PortraitTribute } from "./Portrait";
+import { BuffettIdentity } from "./BuffettIdentity";
 
 interface Props {
   agent: AgentInfo;
@@ -22,10 +23,12 @@ export default function PortraitCard({ agent, rank, periodReturn, totalValue, on
   return (
     <div className="portrait-card" onClick={onClick}>
       <Portrait agentId={agent.id} className="portrait-img" />
+      <PortraitTribute agentId={agent.id} />
       <div className="portrait-rank">{MEDALS[rank - 1] ?? rank}</div>
       <div className="portrait-overlay">
         <div className="p-name">{agent.name}</div>
         <div className="p-cn-name">{agent.cn_name}</div>
+        <BuffettIdentity agentId={agent.id} />
         <div className="p-style">{agent.style}</div>
         <div className={`p-ret ${retCls}`}>{fmtPct(periodReturn)}</div>
         <div className="p-tv">¥{totalValue ? (totalValue / 1_000_000).toFixed(2) : "-"}M</div>

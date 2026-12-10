@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AgentInfo, fetchDebateTopics, streamDebate } from "../api/client";
 import Portrait from "../components/Portrait";
+import { BUFFETT_AGENT_ID, BUFFETT_AGENT_LABEL, BuffettIdentity } from "./BuffettIdentity";
 
 const FALLBACK_TOPICS = [
   "长鑫科技上市首日暴涨 465%，A 股新股王还能追吗？",
@@ -227,12 +228,14 @@ export default function DebateSection({ agents }: { agents: AgentInfo[] }) {
         <div className="debate-thread">
           {agents.filter((a) => visibleIds.has(a.id)).map((a) => {
             const i = agents.findIndex((x) => x.id === a.id);
+            const speaker = a.id === BUFFETT_AGENT_ID ? BUFFETT_AGENT_LABEL : a.name;
             return (
             <div key={a.id} className={`debate-card ${i % 2 ? "right" : "left"}`} style={{ borderColor: a.color }}>
               <div className="debate-portrait">
                 <Portrait agentId={a.id} className="debate-portrait-img" />
                 <div className="debate-name-plate">
                   <span className="debate-name">{a.emoji} {a.name}</span>
+                  <BuffettIdentity agentId={a.id} />
                   <span className="debate-style">{a.style}</span>
                 </div>
               </div>
@@ -244,10 +247,10 @@ export default function DebateSection({ agents }: { agents: AgentInfo[] }) {
                   </span>
                 ) : streaming(a.id) ? (
                   <span className="debate-wait">
-                    <span className="dot" /><span className="dot" /><span className="dot" /> {a.name} 正在组织语言…
+                    <span className="dot" /><span className="dot" /><span className="dot" /> {speaker} 正在组织语言…
                   </span>
                 ) : (
-                  <span className="debate-missing">（{a.name}缺席了这场辩论）</span>
+                  <span className="debate-missing">（{speaker}缺席了这场辩论）</span>
                 )}
               </div>
             </div>

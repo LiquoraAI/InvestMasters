@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AgentInfo, streamAsk } from "../api/client";
 import Portrait from "./Portrait";
+import { BUFFETT_AGENT_ID, BUFFETT_AGENT_LABEL } from "./BuffettIdentity";
 
 interface Msg {
   role: "user" | "assistant";
@@ -15,6 +16,8 @@ const SUGGESTIONS: Record<string, string[]> = {
 };
 
 export default function AskMaster({ agent }: { agent: AgentInfo }) {
+  const isBuffett = agent.id === BUFFETT_AGENT_ID;
+  const speaker = isBuffett ? BUFFETT_AGENT_LABEL : agent.name;
   const storageKey = `ask_${agent.id}`;
   const [messages, setMessages] = useState<Msg[]>(() => {
     try {
@@ -72,13 +75,15 @@ export default function AskMaster({ agent }: { agent: AgentInfo }) {
     <div className="ask-panel" style={{ borderColor: agent.color }}>
       <div className="ask-head">
         <span>💬 问大师 · <span className="en">Ask The Master</span></span>
-        <span className="ask-sub">基于真实持仓与投资哲学作答</span>
+        {isBuffett ? <span className="buffett-agent-badge">{speaker}</span>
+          : <span className="ask-sub">基于真实持仓与投资哲学作答</span>}
       </div>
 
       <div className="chat-box">
         {messages.length === 0 && (
           <div className="chat-empty">
-            向 {agent.name} 提问——{agent.id === "wood" ? "她" : "他"}会以{agent.id === "wood" ? "她" : "他"}自己的投资哲学和当前真实持仓回答你。
+            {isBuffett ? "向巴菲特 AI 化身提问。回答由 AI 根据巴菲特的投资理念和站内模拟持仓生成。"
+              : `向 ${speaker} 提问——${agent.id === "wood" ? "她" : "他"}会以${agent.id === "wood" ? "她" : "他"}自己的投资哲学和当前真实持仓回答你。`}
           </div>
         )}
         {messages.map((m, i) =>
@@ -102,7 +107,7 @@ export default function AskMaster({ agent }: { agent: AgentInfo }) {
               </div>
             ) : (
               <div className="bubble master-bubble thinking">
-                <span className="dot" /><span className="dot" /><span className="dot" /> 大师思考中…
+                <span className="dot" /><span className="dot" /><span className="dot" /> {isBuffett ? "AI 化身正在作答…" : "大师思考中…"}
               </div>
             )}
           </div>
@@ -121,7 +126,7 @@ export default function AskMaster({ agent }: { agent: AgentInfo }) {
       <div className="chat-input-row">
         <input
           className="chat-input"
-          placeholder={`问 ${agent.name} 任何投资问题…`}
+          placeholder={`问 ${speaker} 任何投资问题…`}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && send()}

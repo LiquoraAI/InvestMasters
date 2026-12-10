@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BUFFETT_AGENT_ID } from "./BuffettIdentity";
 
 interface Props {
   agentId: string;
@@ -29,7 +30,7 @@ function ArtPortrait({ agentId, className }: Props) {
   switch (agentId) {
     case "dalio":
       return <Dalio className={className} />;
-    case "buffett":
+    case BUFFETT_AGENT_ID:
       return <Buffett className={className} />;
     case "soros":
       return <Soros className={className} />;
@@ -38,6 +39,10 @@ function ArtPortrait({ agentId, className }: Props) {
     default:
       return null;
   }
+}
+
+export function PortraitTribute({ agentId }: Pick<Props, "agentId">) {
+  return agentId === BUFFETT_AGENT_ID ? <span className="portrait-tribute" aria-label="纪念沃伦·巴菲特">RIP</span> : null;
 }
 
 type P = { className?: string };

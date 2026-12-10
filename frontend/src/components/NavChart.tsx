@@ -9,6 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { AgentInfo } from "../api/client";
+import { BUFFETT_AGENT_ID, BUFFETT_AGENT_LABEL } from "./BuffettIdentity";
 
 interface Props {
   nav: [string, ...(number | null)[]][];
@@ -49,7 +50,7 @@ export default function NavChart({ nav, agents }: Props) {
               key={a.id}
               type="monotone"
               dataKey={a.id}
-              name={a.cn_name ? `${a.cn_name} ${a.name}` : a.name}
+              name={a.id === BUFFETT_AGENT_ID ? BUFFETT_AGENT_LABEL : a.cn_name ? `${a.cn_name} ${a.name}` : a.name}
               stroke={a.color}
               dot={false}
               strokeWidth={2}

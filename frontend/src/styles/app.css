@@ -7,6 +7,14 @@ body {
 }
 
 .page { max-width: 1360px; margin: 0 auto; padding: 28px 24px 60px; }
+.go-app-nav { max-width: 1360px; margin: 0 auto; padding: 14px 24px 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; font: 600 12px/1.3 system-ui, sans-serif; }
+.go-app-nav a { padding: 7px 10px; border-radius: 7px; color: #c9cfdb; text-decoration: none; white-space: nowrap; }
+.go-app-nav a:hover { background: #202635; color: #e8eaf0; }
+.go-app-nav a[aria-current="page"] { background: #352d1d; color: #f1d696; }
+.go-app-nav a:focus-visible { outline: 2px solid #e5bd65; outline-offset: 2px; }
+.go-app-nav .go-app-brand { display: flex; align-items: center; margin-right: 10px; padding: 0; }
+.go-app-nav .go-app-brand:hover { background: transparent; }
+.go-app-brand img { display: block; width: 96px; height: auto; }
 .center { display: flex; align-items: center; justify-content: center; min-height: 60vh; color: #8891a3; }
 
 .pos { color: #f43f5e; }   /* A股习惯：红涨 */
@@ -87,6 +95,32 @@ body {
   box-shadow: 0 18px 44px rgba(0,0,0,0.65);
 }
 .portrait-img { width: 100%; height: 100%; display: block; }
+.portrait-tribute {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 8px;
+  border: 1px solid #c9bb9c;
+  border-radius: 4px;
+  background: #151515;
+  color: #f4ead1;
+  font: 600 11px/1.2 system-ui, sans-serif;
+  letter-spacing: .08em;
+}
+.buffett-agent-badge {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 7px;
+  border: 1px solid #665638;
+  border-radius: 5px;
+  background: #292318;
+  color: #f0d9a8;
+  font: 600 11px/1.35 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.portrait-overlay .buffett-agent-badge { margin-top: 6px; }
+.m-title .buffett-agent-badge { align-self: center; }
+.buffett-remembrance { color: #d8c6a4; font-size: 13px; line-height: 1.7; }
 
 .portrait-rank {
   position: absolute;
@@ -154,6 +188,7 @@ body {
   margin-bottom: 20px;
 }
 .master-portrait {
+  position: relative;
   width: 150px;
   aspect-ratio: 9 / 16;
   border-radius: 12px;
@@ -259,7 +294,7 @@ body {
   padding: 18px 22px;
   margin-bottom: 20px;
 }
-.ask-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: #fbbf24; font-weight: 700; margin-bottom: 12px; }
+.ask-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: #fbbf24; font-weight: 700; margin-bottom: 12px; }
 .ask-head .en { font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 600; letter-spacing: 0.5px; }
 .ask-sub { color: #5a6376; font-weight: 400; font-size: 12px; }
 .chat-box {
