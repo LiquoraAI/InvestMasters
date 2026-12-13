@@ -13,6 +13,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       </a>
       <a href="/" aria-current="page">投资大师</a>
       <a href="/yt/">YouTube 笔记</a>
+      <a href="/tp/">TP Financial</a>
     </nav>
     <App />
   </React.StrictMode>
