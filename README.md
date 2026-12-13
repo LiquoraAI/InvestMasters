@@ -1,6 +1,8 @@
 # InvestMasters 投资大师策略对决
 
-> 🌐 **在线 Demo：[https://go.liquora.ai](https://go.liquora.ai)**
+[**在线试用 InvestMasters ↗**](https://go.liquora.ai/)　·　[反馈问题](https://github.com/LiquoraAI/InvestMasters/issues/new)
+
+欢迎切换时间区间，比较四种模拟策略的净值走势。点击人物卡片可以查看持仓、交易记录和策略点评。
 
 四位投资大师风格在 **中国 A 股市场** 的策略对决，每位起步资金 **1 亿元**：
 
@@ -12,6 +14,16 @@
 | 🐡 Warren Buffett（沃伦·巴菲特 / 价值） | 质量价值 | 高 ROE、低估值、低负债、强护城河，集中持有、低换手 |
 | 🦊 George Soros（乔治·索罗斯 / 反身性） | 动量择时 | 抓趋势与反身性反馈、高信念非对称下注、止损快 |
 | 🦄 Cathie Wood（凯茜·伍德 / 颠覆创新） | 高成长 | 高营收增速、高研发强度、颠覆赛道（电车/基因/AI/机器人/区块链），容忍高估值 |
+
+## 在线演示
+
+![四种模拟策略与沪深 300 的区间净值曲线](docs/screenshots/comparison.png)
+
+在「大师雪茄廊」里输入同一个问题，看看不同策略会从哪些角度展开讨论。
+
+![大师雪茄廊的讨论入口与示例问题](docs/screenshots/lounge.png)
+
+截图来自在线演示，展示的是模拟结果。人物为 AI 生成的插画，观点由模型模拟，仅供研究和体验。
 
 ## 核心功能
 
